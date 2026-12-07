@@ -15,9 +15,10 @@ window.KAB = {
       dateText: '28 ноября · 11:00 МСК',
       host: 'Театр сторителлинга Константина Кожевникова · 45 минут · уровень B2',
       poster: 'assets/poster-nils.jpg',
-      presentationUrl: 'https://docs.google.com/presentation/d/1izM4a677w2UeAOL9FS7u7s96ppz8lVo1/edit?usp=sharing&ouid=109756911110095906603&rtpof=true&sd=true',
-      streamUrl: '',             /* TODO: ссылка на трансляцию */
-      streamFrom: '2026-11-25',  /* ссылка на трансляцию появляется у участников за 3 дня до спектакля */
+      presentationUrl: 'https://drive.google.com/file/d/1oC2teK34fG7pk8uBCMTB4glzmiMGBMo_/view?usp=sharing',
+      recordingUrl: 'https://vkvideo.ru/video69571061_456240362?list=ln-309cHpKoJTbQYDFUDA',
+      recordingBackupUrl: 'https://disk.1t.ru/s/yPReFTwpf94CWSA',
+      gameUrl: 'https://igra.rki.center',
       surveyUrl: '',             /* TODO: ссылка на интерактивный опрос (открывается после отметки «посмотрели спектакль») */
       cert: { src: 'assets/cert-mult.jpg', refW: 1054, pill: [158, 514, 896, 600], cover: true, color: '#1C1B2E', size: 46 }, /* TODO: шаблон сертификата апробации */
       quiz: []

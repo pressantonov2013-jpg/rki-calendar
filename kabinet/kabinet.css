@@ -861,7 +861,13 @@ h1.pg{font:700 24px/1.2 var(--font-display);margin-bottom:6px}
 .tr-date{display:inline-block;margin-top:8px;background:rgba(255,255,255,.12);border-radius:14px;padding:5px 12px;font-size:13px;font-weight:600}
 .tr-info p{margin:8px 0 0;font-size:12px;line-height:1.4;color:#C9CBE3}
 @media(min-width:760px){.tr-head{grid-template-columns:340px minmax(0,1fr);align-items:center}.tr-info{padding:24px}}
-.btn-live{background:#E5484D;color:#fff;border:0;animation:achPu 1.6s ease-in-out infinite}
+.tr-materials{display:grid;gap:14px;padding:18px 16px;background:#F7F4FF;color:#141A46}
+.tr-materials h4,.tr-materials h5,.tr-materials p{margin:0}
+.tr-materials h4{font-size:20px;line-height:1.25}
+.tr-materials h5{margin-bottom:6px;font-size:14px}
+.tr-materials p{font-size:14px;line-height:1.45}
+.tr-materials .btn{text-align:center}
+.tr-materials:focus-visible{outline:2px solid #3B27A8;outline-offset:-3px}
 .mark{display:flex;align-items:center;gap:10px;margin-top:10px;width:100%;border-radius:14px;background:#FFF6DC;border:2px solid #E3B64C;padding:10px 12px;font:inherit;font-size:13.5px;color:#5C4510;cursor:pointer;text-align:left}
 .mark .mk-b{flex:none;width:24px;height:24px;border-radius:7px;background:#fff;border:2px solid #E3B64C;display:flex;align-items:center;justify-content:center}
 .mark:hover{background:#FFEFC2}

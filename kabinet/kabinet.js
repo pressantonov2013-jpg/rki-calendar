@@ -49,9 +49,22 @@ function act(body){
     S.user=r.user;S.prog=r.prog||{};S.qs=r.qs||[];render();return r});
 }
 function logout(){try{localStorage.removeItem('rki_kab')}catch(e){}S.token='';S.user=null;S.screen='login';render()}
+function requestedMaterials(fromLink){
+  var id=location.hash.slice(1);
+  try{
+    if(id.indexOf('materials-')===0){
+      localStorage.setItem('rki_kab_materials',JSON.stringify({id:id,exp:Date.now()+864e5}));
+    }else if(fromLink&&!id){
+      var pending=JSON.parse(localStorage.getItem('rki_kab_materials')||'null');
+      if(pending&&pending.exp>Date.now())id=pending.id;
+    }
+  }catch(e){}
+  return EV.find(function(ev){return ev.type==='trial'&&id==='materials-'+ev.id});
+}
 function boot(){
   var t='';try{t=new URLSearchParams(location.search).get('t')||''}catch(e){}
-  var fromLink=!!t;
+  var fromLink=!!t,materials=requestedMaterials(fromLink);
+  S.materials=materials;
   if(!t){try{var j=JSON.parse(localStorage.getItem('rki_kab')||'null');if(j&&j.exp>Date.now())t=j.t}catch(e){}}
   if(!t&&!K.API){t='demo'}
   if(!t){S.screen='login';render();return}
@@ -60,8 +73,16 @@ function boot(){
     if(!r.ok){S.token='';S.screen='login';if(fromLink)S.msg='Ссылка устарела или неверна. Запросите новую по почте.';render();return}
     S.user=r.user;S.prog=r.prog||{};S.qs=r.qs||[];S.screen='cab';
     try{localStorage.setItem('rki_kab',JSON.stringify({t:t,exp:Date.now()+30*864e5}))}catch(e){}
-    if(fromLink){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+    if(fromLink){try{history.replaceState(null,'',location.pathname+(materials?'#materials-'+materials.id:location.hash))}catch(e){}}
     render();
+    if(materials){
+      try{localStorage.removeItem('rki_kab_materials')}catch(e){}
+      var section=document.getElementById('materials-'+materials.id);
+      if(section){
+        section.focus({preventScroll:true});
+        section.scrollIntoView({block:'start'});
+      }
+    }
   });
 }
 
@@ -120,7 +141,7 @@ function loginV(){
   }
   inE.addEventListener('keydown',function(ev){if(ev.key==='Enter')submit()});
   var form=S.form?reqV():null;
-  return h('div',{class:'loginbox'},h('h1',{class:'ptitle',text:'Вход в кабинет'}),h('p',{class:'lead',text:'Введите почту, пришлём ссылку для входа. Пароль не нужен.'}),
+  return h('div',{class:'loginbox'},h('h1',{class:'ptitle',text:'Вход в кабинет'}),h('p',{class:'lead',text:S.materials?'Чтобы открыть запись и материалы спектакля «'+S.materials.title+'», войдите по почте. Пришлём ссылку для входа.':'Введите почту, пришлём ссылку для входа. Пароль не нужен.'}),
     h('div',{class:'fld'},h('label',{for:'l-e',text:'Почта'}),inE),err,
     h('button',{type:'button',class:'btn btn-primary',style:'min-height:46px',onclick:submit},'Прислать ссылку'),
     h('p',{class:'help'},'Не были на мастер-классе и хотите посмотреть запись? ',h('button',{type:'button',class:'link',onclick:function(){S.form=true;S.formErr='';render()}},'Оставить заявку')),form);
@@ -219,40 +240,50 @@ function reviewBox(ev){
 }
 
 /* ---------- апробация (спектакль) ---------- */
-var ICO_PLAY='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 var ICO_CP='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
 function fmtD(s){s=String(s||'');if(/^\d{4}-\d{2}-\d{2}/.test(s)){var d=new Date(s.slice(0,10)+'T12:00:00');return d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}return s}
-function streamOpen(ev){return !!ev.streamUrl&&(!ev.streamFrom||Date.now()>=new Date(ev.streamFrom+'T00:00:00+03:00').getTime())}
+async function markTrial(ev,key){
+  if(key==='prep'&&pr(ev.id).pres!=='sent'){
+    var result=await act({a:'pres',ev:ev.id});
+    if(!result||!result.ok)return;
+  }
+  return act({a:'mark',ev:ev.id,key:key});
+}
 function markBox(ev,key,text,doneText){
   var p=pr(ev.id);
   if(p[key])return h('div',{class:'mark done'},h('span',{class:'mk-b',html:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>'}),h('b',{text:doneText}),h('small',{text:' · '+fmtD(p[key])}));
-  return h('button',{type:'button',class:'mark',onclick:function(){act({a:'mark',ev:ev.id,key:key})}},h('span',{class:'mk-b'}),h('b',{text:text}));
+  return h('button',{type:'button',class:'mark',onclick:function(){markTrial(ev,key)}},h('span',{class:'mk-b'}),h('b',{text:text}));
+}
+function trialMaterials(ev){
+  return h('section',{class:'tr-materials',id:'materials-'+ev.id,tabindex:'-1','aria-labelledby':'materials-title-'+ev.id},
+    h('h4',{id:'materials-title-'+ev.id,text:'Запись и материалы спектакля'}),
+    h('div',{class:'tr-material-group'},
+      h('h5',{text:'Запись спектакля'}),
+      h('div',{class:'m-actions'},
+        linkBtn(ev.recordingUrl,'btn btn-primary btn-sm',ico('play'),'Смотреть в VK Видео'),
+        linkBtn(ev.recordingBackupUrl,'btn btn-quiet btn-sm',null,'Открыть на диске'))),
+    h('div',{class:'tr-material-group'},
+      h('h5',{text:'До просмотра'}),
+      h('div',{class:'m-actions'},
+        linkBtn(ev.presentationUrl,'btn btn-quiet btn-sm',ico('slides'),'Презентация «10 эпизодов»'),
+        linkBtn(ev.gameUrl,'btn btn-quiet btn-sm',null,'Онлайн-игра «Нильс»'))),
+    h('div',{class:'tr-material-group'},
+      h('h5',{text:'После просмотра'}),
+      h('p',{text:'Задания готовятся и появятся здесь в ближайшее время.'})));
 }
 function trialRows(ev){
   var p=pr(ev.id),rows=[],R;
-  /* 1. презентация */
-  R=h('div',{class:'m-right'});var t1,s1='',hn1;
-  if(p.pres==='sent'){t1='done';s1='Готово';hn1='Презентация у вас.';R.append(linkBtn(ev.presentationUrl,'btn btn-primary btn-sm',ico('save'),'Скачать презентацию'))}
-  else{t1='todo';hn1='Яркие слайды и упражнения для подготовительного занятия.';R.append(h('button',{type:'button',class:'btn btn-primary',onclick:function(){act({a:'pres',ev:ev.id})}},'Запросить презентацию'))}
-  rows.push(rowShell({no:1,emoji:'📄',title:'Презентация с упражнениями',tone:t1,status:s1,hint:hn1,R:R}));
-  /* 2. подготовительное занятие */
-  R=h('div',{class:'m-right'});var t2,s2='',h2;
-  if(p.prep){t2='done';s2='Отмечено';h2='Подготовительное занятие проведено.';R.append(markBox(ev,'prep','','Провели занятие'))}
-  else if(p.pres!=='sent'){t2='lock';s2='После презентации';h2='Проведите занятие по презентации и отметьте здесь.'}
-  else{t2='todo';h2='Проведите занятие с учениками и отметьте.';R.append(markBox(ev,'prep','Я провёл(а) подготовительное занятие',''))}
-  rows.push(rowShell({no:2,emoji:'🧑‍🏫',title:'Подготовительное занятие',tone:t2,status:s2,hint:h2,R:R}));
-  /* 3. спектакль */
-  R=h('div',{class:'m-right'});var t3,s3='',h3;
-  if(!streamOpen(ev)){t3='lock';s3='Скоро';h3='Ссылка на трансляцию появится здесь за 3 дня до спектакля. Спектакль идёт 45 минут.'}
-  else{t3=p.watch?'done':'todo';s3=p.watch?'Отмечено':'Идёт сейчас';h3=p.watch?'Спектакль просмотрен.':'Смотрите вместе с учениками, потом отметьте.';
-    R.append(h('div',{class:'m-actions'},linkBtn(ev.streamUrl,'btn btn-live btn-sm',h('span',{html:ICO_PLAY}),'Смотреть спектакль')),markBox(ev,'watch','Посмотрели спектакль с учениками','Посмотрели спектакль'))}
-  rows.push(rowShell({no:3,emoji:'🎭',title:'Спектакль',tone:t3,status:s3,hint:h3,R:R}));
-  /* 4. опрос */
+  R=h('div',{class:'m-right'},markBox(ev,'prep','Я провёл(а) подготовительное занятие','Провели занятие'));
+  rows.push(rowShell({no:1,emoji:'🧑‍🏫',title:'Подготовительное занятие',tone:p.prep?'done':'todo',status:p.prep?'Отмечено':'',hint:p.prep?'Подготовительное занятие проведено.':'Проведите занятие с учениками и отметьте.',R:R}));
+  R=h('div',{class:'m-right'},markBox(ev,'watch','Посмотрели спектакль с учениками','Посмотрели спектакль'));
+  rows.push(rowShell({no:2,emoji:'🎭',title:'Спектакль',tone:p.watch?'done':'todo',status:p.watch?'Отмечено':'',hint:p.watch?'Спектакль просмотрен.':'Отметьте просмотр спектакля с учениками.',R:R}));
   R=h('div',{class:'m-right'});var t4,s4='',h4;
-  if(!ev.surveyUrl||!p.watch){t4='lock';s4='После спектакля';h4='Ссылка на опрос откроется, когда вы отметите просмотр. Её нужно отдать ученикам.'}
-  else{t4=p.survey?'done':'todo';s4=p.survey?'Отмечено':'Открыт';h4=p.survey?'Ссылка передана ученикам.':'Дайте эту ссылку ученикам после просмотра.';
+  if(p.survey){t4='done';s4='Отмечено';h4='Ссылка передана ученикам.';R.append(markBox(ev,'survey','','Ссылка передана ученикам'))}
+  else if(!ev.surveyUrl){t4='lock';s4='Готовится';h4='Ссылка на опрос появится здесь, когда опрос будет готов.'}
+  else if(!p.watch){t4='lock';s4='После спектакля';h4='Чтобы открыть опрос, отметьте просмотр спектакля.'}
+  else{t4='todo';s4='Открыт';h4='Дайте эту ссылку ученикам после просмотра.';
     R.append(h('div',{class:'m-actions'},linkBtn(ev.surveyUrl,'btn btn-primary btn-sm',ico('quiz'),'Пройти опрос'),h('button',{type:'button',class:'btn btn-quiet btn-sm',onclick:function(){try{navigator.clipboard.writeText(ev.surveyUrl)}catch(e){}toast('Ссылка скопирована')}},h('span',{html:ICO_CP}),'Копировать ссылку для учеников')),markBox(ev,'survey','Я дал(а) ссылку ученикам','Ссылка передана ученикам'))}
-  rows.push(rowShell({no:4,emoji:'📝',title:'Опрос для учеников',tone:t4,status:s4,hint:h4,R:R}));
+  rows.push(rowShell({no:3,emoji:'📝',title:'Опрос для учеников',tone:t4,status:s4,hint:h4,R:R}));
   /* 5. сертификат */
   R=h('div',{class:'m-right'});var t5,s5='',h5,zoomed=false,n=(p.prep?1:0)+(p.watch?1:0)+(p.survey?1:0);
   if(n<3){t5='lock';s5='Скоро';h5='Сертификат участника апробации выдаётся после трёх отметок: занятие, спектакль, опрос.';
@@ -263,18 +294,16 @@ function trialRows(ev){
   else{t5='done';s5='Готово';h5='Сертификат участника апробации готов.';zoomed=S.zoom===ev.id;
     var cb=h('button',{type:'button',class:'cert-btn','aria-label':'Показать сертификат крупно',onclick:function(){S.zoom=zoomed?'':ev.id;render()}});cb.append(certImg(ev,p.certName,true,'cert-img'));
     R.append(h('div',{class:'m-actions'},cb,h('button',{type:'button',class:'btn btn-primary btn-sm',onclick:function(){saveCert(ev,p.certName)}},ico('save'),'Сохранить')))}
-  rows.push(rowShell({no:5,emoji:'🏅',title:'Сертификат участника апробации',tone:t5,status:s5,hint:h5,R:R,zoomed:zoomed}));
+  rows.push(rowShell({no:4,emoji:'🏅',title:'Сертификат участника апробации',tone:t5,status:s5,hint:h5,R:R,zoomed:zoomed}));
   return rows;
 }
 function trialInfo(){
-  var li=['Получите презентацию и проведите подготовительное занятие.','Посмотрите спектакль с учениками по ссылке на трансляцию.','Дайте ученикам ссылку на интерактивный опрос.','Получите сертификат участника апробации.'];
+  var li=['Откройте презентацию и проведите подготовительное занятие.','Посмотрите запись спектакля с учениками.','Когда опрос появится, передайте ссылку ученикам.','После трёх отметок получите сертификат участника апробации.'];
   return h('div',{class:'tinfo'},h('b',{text:'Как участвовать в апробации'}),h('ol',null,li.map(function(t){return h('li',{text:t})})),h('p',{text:'О мальчике, который отправляется в путешествие с гусями и учится дружить и помогать другим. Организаторы: АНО «Уникум Класс» (методический фонд РКИ), при поддержке кафедры лингводидактики и билингвизма МПГУ.'}));
 }
 function demoBar(ev){
-  ev._sf=ev._sf===undefined?ev.streamFrom:ev._sf;
   function setPh(n){
     var p=demo.prog[ev.id]={mat:'',test:null,certName:'',cert:'',hMat:'',hCert:'',tags:[],review:'',pres:'',prep:'',watch:'',survey:''};
-    ev.streamFrom=n>=2?'':ev._sf;
     if(n>=1){p.pres='sent'}
     if(n>=2){p.prep='2026-11-20'}
     if(n>=3){p.watch='2026-11-28'}
@@ -285,7 +314,7 @@ function demoBar(ev){
 }
 function trialCard(ev){
   var head=h('div',{class:'tr-head'},ev.poster?h('img',{class:'tr-poster',src:ev.poster,alt:'Афиша'}):null,h('div',{class:'tr-info'},h('span',{class:'tr-chip',text:'Вы записаны'}),h('div',{class:'tr-kind',text:'Апробация · онлайн-спектакль'}),h('h3',{text:ev.title}),h('span',{class:'tr-date',text:ev.dateText}),h('p',{text:ev.host})));
-  var card=h('article',{class:'ev tr',id:'ev-'+ev.id},head,h('div',{class:'mrows'},trialRows(ev)));
+  var card=h('article',{class:'ev tr',id:'ev-'+ev.id},head,trialMaterials(ev),h('div',{class:'mrows'},trialRows(ev)));
   var wrap=h('div',{class:'trwrap'});if(!K.API)wrap.append(demoBar(ev));wrap.append(card,trialInfo());return wrap;
 }
 function evCard(ev){
