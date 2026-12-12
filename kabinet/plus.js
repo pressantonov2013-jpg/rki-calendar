@@ -12,7 +12,8 @@
     '.kp-tag{background:#fff;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700;line-height:1.4}' +
     '.kp-tag.f{border:2px solid #2fb37a;color:#0f6e46}.kp-tag.p{border:2px solid #d9a521;color:#7a5200}' +
     '.kp-free{outline:2px solid #2fb37a;outline-offset:3px;border-radius:12px;position:relative}' +
-    '.kp-pcard{outline:2px solid #d9a521;outline-offset:3px;border-radius:12px;position:relative;background:#fffaeb;text-decoration:none!important;color:inherit!important;display:flex;flex-direction:column;gap:6px}' +
+    '.ach-row{align-items:flex-start}' +
+    '.kp-pcard{flex:0 0 150px;width:150px;outline:2px solid #d9a521;outline-offset:3px;border-radius:12px;position:relative;background:#fffaeb;text-decoration:none!important;color:inherit!important;display:flex;flex-direction:column;gap:6px}' +
     '.kp-badge{position:absolute;top:6px;left:6px;z-index:3;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;letter-spacing:.04em}' +
     '.kp-badge.f{background:#dff5ea;color:#0f6e46}.kp-badge.p{background:#f5c542;color:#4a3200}' +
     '.kp-pcard img{width:100%;border-radius:8px;display:block;aspect-ratio:1055/1491;object-fit:cover;background:#1fb3b8}' +
