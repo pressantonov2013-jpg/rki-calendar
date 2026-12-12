@@ -19,7 +19,7 @@ window.KAB = {
       recordingUrl: 'https://vkvideo.ru/video69571061_456240362?list=ln-309cHpKoJTbQYDFUDA',
       recordingBackupUrl: 'https://disk.1t.ru/s/yPReFTwpf94CWSA',
       gameUrl: 'https://igra.rki.center',
-      surveyUrl: '',             /* TODO: ссылка на интерактивный опрос (открывается после отметки «посмотрели спектакль») */
+      surveyUrl: 'https://aprobaciya.rki.center/',             /* TODO: ссылка на интерактивный опрос (открывается после отметки «посмотрели спектакль») */
       cert: { src: 'assets/cert-mult.jpg', refW: 1054, pill: [158, 514, 896, 600], cover: true, color: '#1C1B2E', size: 46 }, /* TODO: шаблон сертификата апробации */
       quiz: []
     },
