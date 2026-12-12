@@ -95,8 +95,8 @@
     var titles = document.querySelectorAll('#app .s-title');
     for (var i = 0; i < titles.length; i++) {
       var tt = titles[i], txt = tt.textContent.trim(), step = stepOf(tt);
-      if (txt === 'Опрос для учеников') tt.textContent = 'Опрос для учеников и учителей';
-      if (/^Опрос для учеников/.test(txt) && step && !step.querySelector('.kp-aprob')) {
+      Array.prototype.forEach.call(tt.children, function (c) { if (!c.className && c.textContent.trim() === 'Опрос для учеников') c.textContent = 'Опрос для учеников и учителей'; });
+      if (/Опрос для учеников/.test(txt) && step && !step.querySelector('.kp-aprob')) {
         var box = document.createElement('div');
         box.className = 'kp-aprob m-actions';
         box.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
